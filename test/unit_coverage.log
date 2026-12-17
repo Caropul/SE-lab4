@@ -1,0 +1,45 @@
+................FFF.......................                               [100%]
+================================== FAILURES ===================================
+___________ test_price_rejects_zero_negative_and_out_of_range[True] ___________
+
+value = True
+
+    @pytest.mark.parametrize("value", [0, -1, "abc", None, MAX_PRICE + 1, True])
+    def test_price_rejects_zero_negative_and_out_of_range(value: object) -> None:
+        """Non-positive, non-numeric and over-limit prices raise ValidationError."""
+>       with pytest.raises(ValidationError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ValidationError
+
+tests\test_validators_unit.py:85: Failed
+_____________________ test_price_rejects_non_finite_value _____________________
+
+    def test_price_rejects_non_finite_value() -> None:
+        """NaN must not bypass the positive/upper-bound checks (CWE-20)."""
+>       with pytest.raises(ValidationError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ValidationError
+
+tests\test_validators_unit.py:91: Failed
+____________ test_price_rejects_positive_value_that_rounds_to_zero ____________
+
+    def test_price_rejects_positive_value_that_rounds_to_zero() -> None:
+        """0.001 is positive before rounding but becomes 0.00, violating policy."""
+>       with pytest.raises(ValidationError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ValidationError
+
+tests\test_validators_unit.py:97: Failed
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.13.7-final-0 _______________
+
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+campus_trade\domain\validators.py     106      0     58      0   100%
+-------------------------------------------------------------------------------
+TOTAL                                 106      0     58      0   100%
+=========================== short test summary info ===========================
+FAILED tests/test_validators_unit.py::test_price_rejects_zero_negative_and_out_of_range[True]
+FAILED tests/test_validators_unit.py::test_price_rejects_non_finite_value - F...
+FAILED tests/test_validators_unit.py::test_price_rejects_positive_value_that_rounds_to_zero
+3 failed, 39 passed in 0.31s

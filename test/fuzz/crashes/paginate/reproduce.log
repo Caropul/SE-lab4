@@ -1,0 +1,26 @@
+INFO: Instrumenting campus_trade
+INFO: Instrumenting campus_trade.utils
+INFO: Instrumenting __future__
+INFO: Instrumenting uuid
+INFO: Instrumenting datetime
+INFO: Instrumenting _datetime
+WARNING: It looks like this module is imported by a custom loader. Atheris has experimental support for this. However, it may be incompatible with certain libraries. If you experience unusual errors or poor coverage collection, try atheris.instrument_all() instead, add enable_loader_override=False to instrument_imports(), or file an issue on GitHub.
+INFO: Using built-in libfuzzer
+WARNING: Failed to find function "__sanitizer_acquire_crash_state".
+WARNING: Failed to find function "__sanitizer_print_stack_trace".
+WARNING: Failed to find function "__sanitizer_set_death_callback".
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 325405556
+test/fuzz/fuzz_paginate.py: Running 1 inputs 1 time(s) each.
+Running: test/fuzz/crashes/paginate/crash-ac3a2ffeea51a71c538e177fc729d35e90775fdb
+
+ === Uncaught Python exception: ===
+AssertionError: last page unreachable: paginate(1684300900, 570425354, 84) -> 20051201, expected 20051202
+Traceback (most recent call last):
+  File "/mnt/c/Users/Caropul/Desktop/selab4/test/fuzz/fuzz_paginate.py", line 35, in TestOneInput
+    assert safe_page == expected_pages, (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: last page unreachable: paginate(1684300900, 570425354, 84) -> 20051201, expected 20051202
+
+==449== ERROR: libFuzzer: fuzz target exited
+SUMMARY: libFuzzer: fuzz target exited

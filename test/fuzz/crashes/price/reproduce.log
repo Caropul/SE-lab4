@@ -1,0 +1,32 @@
+INFO: Instrumenting campus_trade
+INFO: Instrumenting campus_trade.domain
+INFO: Instrumenting campus_trade.domain.enums
+INFO: Instrumenting __future__
+INFO: Instrumenting campus_trade.domain.errors
+INFO: Instrumenting campus_trade.domain.validators
+INFO: Instrumenting campus_trade.config
+INFO: Instrumenting campus_trade.domain.models
+INFO: Instrumenting datetime
+INFO: Instrumenting _datetime
+WARNING: It looks like this module is imported by a custom loader. Atheris has experimental support for this. However, it may be incompatible with certain libraries. If you experience unusual errors or poor coverage collection, try atheris.instrument_all() instead, add enable_loader_override=False to instrument_imports(), or file an issue on GitHub.
+INFO: Instrumenting campus_trade.domain.labels
+INFO: Using built-in libfuzzer
+WARNING: Failed to find function "__sanitizer_acquire_crash_state".
+WARNING: Failed to find function "__sanitizer_print_stack_trace".
+WARNING: Failed to find function "__sanitizer_set_death_callback".
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 103119757
+test/fuzz/fuzz_price.py: Running 1 inputs 1 time(s) each.
+Running: test/fuzz/crashes/price/crash-b1b76984801f55d156fd6e34fef0860ce2028701
+
+ === Uncaught Python exception: ===
+AssertionError: validate_price accepted invalid input 'NaN' -> nan
+Traceback (most recent call last):
+  File "/mnt/c/Users/Caropul/Desktop/selab4/test/fuzz/fuzz_price.py", line 31, in TestOneInput
+    raise AssertionError(
+        f"validate_price accepted invalid input {text!r} -> {value!r}"
+    )
+AssertionError: validate_price accepted invalid input 'NaN' -> nan
+
+==445== ERROR: libFuzzer: fuzz target exited
+SUMMARY: libFuzzer: fuzz target exited

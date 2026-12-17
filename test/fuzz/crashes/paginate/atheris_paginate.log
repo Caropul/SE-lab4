@@ -1,0 +1,33 @@
+INFO: Instrumenting campus_trade
+INFO: Instrumenting campus_trade.utils
+INFO: Instrumenting __future__
+INFO: Instrumenting uuid
+INFO: Instrumenting datetime
+INFO: Instrumenting _datetime
+WARNING: It looks like this module is imported by a custom loader. Atheris has experimental support for this. However, it may be incompatible with certain libraries. If you experience unusual errors or poor coverage collection, try atheris.instrument_all() instead, add enable_loader_override=False to instrument_imports(), or file an issue on GitHub.
+INFO: Using built-in libfuzzer
+WARNING: Failed to find function "__sanitizer_acquire_crash_state".
+WARNING: Failed to find function "__sanitizer_print_stack_trace".
+WARNING: Failed to find function "__sanitizer_set_death_callback".
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 2451836784
+INFO:        0 files found in test/fuzz/corpus/paginate
+INFO: -max_len is not provided; libFuzzer will not generate inputs larger than 4096 bytes
+INFO: A corpus is not provided, starting from an empty corpus
+#2	INITED cov: 1 ft: 1 corp: 1/1b exec/s: 0 rss: 43Mb
+
+ === Uncaught Python exception: ===
+AssertionError: last page unreachable: paginate(1684300900, 570425354, 84) -> 20051201, expected 20051202
+Traceback (most recent call last):
+  File "/mnt/c/Users/Caropul/Desktop/selab4/test/fuzz/fuzz_paginate.py", line 35, in TestOneInput
+    assert safe_page == expected_pages, (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: last page unreachable: paginate(1684300900, 570425354, 84) -> 20051201, expected 20051202
+
+==509== ERROR: libFuzzer: fuzz target exited
+SUMMARY: libFuzzer: fuzz target exited
+MS: 4 InsertRepeatedBytes-ChangeByte-InsertRepeatedBytes-InsertByte-; base unit: adc83b19e793491b1c6ea0fd8b46cd9f32e592fc
+0x64,0x64,0x64,0x64,0xa,0x0,0x0,0x22,0x54,0x0,0x0,
+dddd\012\000\000\"T\000\000
+artifact_prefix='test/fuzz/crashes/'; Test unit written to test/fuzz/crashes/crash-ac3a2ffeea51a71c538e177fc729d35e90775fdb
+Base64: ZGRkZAoAACJUAAA=

@@ -1,0 +1,46 @@
+INFO: Instrumenting campus_trade
+INFO: Instrumenting campus_trade.domain
+INFO: Instrumenting campus_trade.domain.enums
+INFO: Instrumenting __future__
+INFO: Instrumenting campus_trade.domain.errors
+INFO: Instrumenting campus_trade.domain.validators
+INFO: Instrumenting campus_trade.config
+INFO: Instrumenting campus_trade.domain.models
+INFO: Instrumenting datetime
+INFO: Instrumenting _datetime
+WARNING: It looks like this module is imported by a custom loader. Atheris has experimental support for this. However, it may be incompatible with certain libraries. If you experience unusual errors or poor coverage collection, try atheris.instrument_all() instead, add enable_loader_override=False to instrument_imports(), or file an issue on GitHub.
+INFO: Instrumenting campus_trade.domain.labels
+INFO: Using built-in libfuzzer
+WARNING: Failed to find function "__sanitizer_acquire_crash_state".
+WARNING: Failed to find function "__sanitizer_print_stack_trace".
+WARNING: Failed to find function "__sanitizer_set_death_callback".
+Dictionary: 5 entries
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 681120729
+INFO:        1 files found in test/fuzz/corpus/price
+INFO: -max_len is not provided; libFuzzer will not generate inputs larger than 4096 bytes
+INFO: seed corpus: files: 1 min: 31b max: 31b total: 31b rss: 43Mb
+#2	INITED cov: 5 ft: 5 corp: 1/31b exec/s: 0 rss: 43Mb
+#4	REDUCE cov: 5 ft: 5 corp: 1/17b lim: 31 exec/s: 0 rss: 43Mb L: 17/17 MS: 2 ChangeBinInt-EraseBytes-
+#43	REDUCE cov: 5 ft: 5 corp: 1/16b lim: 31 exec/s: 0 rss: 43Mb L: 16/16 MS: 4 ManualDict-ShuffleBytes-ChangeByte-EraseBytes- DE: "NaN"-
+#44	REDUCE cov: 5 ft: 5 corp: 1/12b lim: 31 exec/s: 0 rss: 43Mb L: 12/12 MS: 1 EraseBytes-
+#68	REDUCE cov: 5 ft: 5 corp: 1/8b lim: 31 exec/s: 0 rss: 43Mb L: 8/8 MS: 4 InsertByte-ManualDict-ShuffleBytes-CrossOver- DE: "nan"-
+#74	REDUCE cov: 5 ft: 5 corp: 1/7b lim: 31 exec/s: 0 rss: 43Mb L: 7/7 MS: 1 EraseBytes-
+#80	REDUCE cov: 5 ft: 5 corp: 1/6b lim: 31 exec/s: 0 rss: 43Mb L: 6/6 MS: 1 EraseBytes-
+
+ === Uncaught Python exception: ===
+AssertionError: validate_price accepted invalid input 'NaN' -> nan
+Traceback (most recent call last):
+  File "/mnt/c/Users/Caropul/Desktop/selab4/test/fuzz/fuzz_price.py", line 31, in TestOneInput
+    raise AssertionError(
+        f"validate_price accepted invalid input {text!r} -> {value!r}"
+    )
+AssertionError: validate_price accepted invalid input 'NaN' -> nan
+
+==565== ERROR: libFuzzer: fuzz target exited
+SUMMARY: libFuzzer: fuzz target exited
+MS: 5 ChangeByte-CrossOver-PersAutoDict-CopyPart-EraseBytes- DE: "NaN"-; base unit: 1b871a73a89d47c73a9b90a776a4f24e84381878
+0x2b,0x4e,0x61,0x4e,
++NaN
+artifact_prefix='test/fuzz/crashes/price/'; Test unit written to test/fuzz/crashes/price/crash-b1b76984801f55d156fd6e34fef0860ce2028701
+Base64: K05hTg==
