@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>实验四：软件分析、测试与修复</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: "Microsoft YaHei", "SimSun", sans-serif; font-size: 10.5pt; line-height: 1.65; color: #222; }
+  h1 { font-size: 20pt; text-align: center; margin: 0 0 6px; }
+  h2 { font-size: 14pt; border-left: 5px solid #2f6fed; padding-left: 8px; margin-top: 22px; }
+  h3 { font-size: 11.8pt; color: #1f4fa8; margin-top: 16px; margin-bottom: 6px; }
+  h4 { font-size: 10.8pt; margin: 10px 0 4px; }
+  .meta { text-align: center; color: #444; margin-bottom: 18px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 12px; font-size: 9.2pt; }
+  th, td { border: 1px solid #999; padding: 4px 6px; vertical-align: top; }
+  th { background: #eef3fb; }
+  code { font-family: Consolas, "Courier New", monospace; background: #f4f4f4; padding: 1px 3px; font-size: 9.2pt; }
+  pre { font-family: Consolas, "Courier New", monospace; background: #f7f7f7; border: 1px solid #ddd; padding: 8px 10px; font-size: 8.4pt; line-height: 1.45; white-space: pre-wrap; word-break: break-all; }
+  pre code { background: none; padding: 0; font-size: 8.4pt; }
+  .note { background: #fffbe6; border: 1px solid #f0d98c; padding: 6px 10px; margin: 8px 0; }
+  .ok { color: #187a3c; font-weight: bold; }
+  .bad { color: #b42318; font-weight: bold; }
+  .small { font-size: 8.8pt; color: #555; }
+  img.shot { display: block; width: 92%; margin: 8px auto; border: 1px solid #bbb; }
+  .caption { text-align: center; font-size: 9pt; color: #555; margin-bottom: 10px; }
+  .pagebreak { page-break-before: always; }
+  ul, ol { margin: 4px 0 8px; padding-left: 22px; }
+  li { margin: 2px 0; }
+</style>
+</head>
+<body>
+
+<h1>实验四：软件分析、测试与修复</h1>
+<div class="meta">
+学号：251220008　姓名：胡世远　项目：CampusTrade（校园二手交易平台）　完成日期：2026/12/17<br>
+远程仓库：<code>https://github.com/Caropul/SE-lab4.git</code>
+</div>
+
+<h2>一、实验概述</h2>
+<p>本次实验在实验三已实现的 CampusTrade 项目（Python 3.13 + Tkinter + SQLite，分层架构）基础上，完成了软件分析、软件测试与缺陷修复三部分工作：</p>
+<ol>
+  <li><b>软件分析</b>：使用静态分析工具 Bandit、大语言模型 Qoder 以及形式化验证工具 ESBMC，对项目代码进行分析；为覆盖不同类型的缺陷并检验工具能力，在主分支上通过独立提交 <code>e6429b7</code> 主动植入了 5 处缺陷（CWE-89、CWE-338、CWE-404、CWE-476、CWE-193），随后评估各工具的真实报告（TP）与误报（FP）。</li>
+  <li><b>软件测试</b>：针对核心校验模块编写并执行单元测试（42 个用例，语句/分支覆盖率 100%）；编写跨 6 个服务模块的集成测试（2 个场景）；使用 Atheris 对 <code>paginate</code> 与 <code>validate_price</code> 进行模糊测试并复现崩溃；配置 GitHub Actions 持续集成并验证成功运行。</li>
+  <li><b>缺陷修复</b>：修复全部 5 处注入缺陷以及测试暴露的 4 处基线缺陷，修复后全部 158 个测试通过、Pylint 10.00/10，静态分析、形式化验证与模糊测试均回归正常。</li>
+</ol>
+<p>最终代码提交历史（均已推送至 <code>origin/main</code>）：</p>
+<table>
+<tr><th>提交</th><th>说明</th></tr>
+<tr><td><code>727226d</code></td><td>导入校园易物项目基线并关联 SE-lab4 远程仓库</td></tr>
+<tr><td><code>e6429b7</code></td><td>植入用于软件分析实验的代码缺陷（5 处）</td></tr>
+<tr><td><code>22a8a4e</code></td><td>添加软件分析阶段的三类工具结果与证据</td></tr>
+<tr><td><code>96f8df3</code></td><td>补充核心校验器单元测试、跨模块集成测试与 Atheris 模糊测试证据</td></tr>
+<tr><td><code>2b4091a</code></td><td>添加 GitHub Actions 测试与覆盖率流水线</td></tr>
+<tr><td><code>78ab1bc</code></td><td>修复注入缺陷及校验器边界问题并补充回归验证证据（CI 成功运行）</td></tr>
+</table>
+
+<h2>二、软件分析部分</h2>
+
+<h3>2.1 三种分析工具的检测过程</h3>
+
+<h4>2.1.1 静态分析工具：Bandit 1.9.4</h4>
+<p><b>选择理由</b>：项目为 Python 语言，实验手册推荐 Python 使用 Pylint 或 Bandit。Pylint 在实验三中已用于代码风格检查（10.00/10），本次选择专注于安全缺陷模式的 Bandit。它基于 AST 对 <code>B608</code>（SQL 字符串拼接）、<code>B311</code>（非密码学随机数）等规则进行扫描，适合发现注入与随机数误用类缺陷。</p>
+<p><b>运行方式</b>：在项目根目录执行，分别对基线代码、植入缺陷后的代码和修复后的代码扫描，输出 JSON 报告：</p>
+<pre><code>bandit -q -r campus_trade -f json -o analyze/Bandit/bandit_baseline_report.json
+bandit -q -r campus_trade -f json -o analyze/Bandit/bandit_injected_report.json
+bandit -q -r campus_trade -f json -o analyze/Bandit/bandit_fixed_report.json</code></pre>
+<p><b>运行结果</b>：</p>
+<ul>
+  <li>基线代码：报告 9 条 <code>B608 hardcoded_sql_expressions</code>（均位于数据访问层，属于参数化/白名单构造的误报）。</li>
+  <li>植入缺陷后：报告 10 条，其中 <code>user_repository.py:153/156</code> 两条 <code>B608</code> 为真实 SQL 注入（<code>keyword</code> 直接拼接进 LIKE 子句），<code>auth_service.py:102</code> 一条 <code>B311</code> 为真实弱随机数；其余 7 条 B608 仍为基线误报。</li>
+  <li>修复代码：恢复为 9 条 B608，注入的 B608/B311 告警全部消失。</li>
+</ul>
+
+<h4>2.1.2 大语言模型分析：Qoder（QoderCN 内置大模型）</h4>
+<p><b>选择理由</b>：项目代码量中等、跨 SQL 拼接、资源管理、权限校验与业务逻辑等多个层次，需要语义理解能力较强的大模型进行跨函数、跨文件推理，发现静态规则难以覆盖的空指针、资源泄漏、逻辑错误等缺陷。本次使用实际使用的 Qoder 作为大模型分析工具，结果目录为 <code>analyze/Qoder/</code>。</p>
+<p><b>Prompt 设计</b>：要求模型扮演软件安全与代码审查专家，限定分析范围（<code>validators.py</code>、<code>state_machine.py</code>、<code>access.py</code>、<code>auth_service.py</code>、<code>product_service.py</code>、<code>database.py</code>、<code>user_repository.py</code>、<code>product_repository.py</code>、<code>utils.py</code>），要求只报告有明确代码证据的缺陷、给出 CWE/名称/文件/行号/代码片段、疑似项标注“待验证”、输出统一 JSON。完整 Prompt 保存在 <code>analyze/Qoder/prompt.md</code>：</p>
+<pre><code>你是一名软件安全与代码审查专家。请分析下面来自 Python 项目 CampusTrade 的代码，
+找出其中真实存在的缺陷（重点关注：注入类漏洞、密码学/随机数误用、资源泄漏、
+空指针/None 解引用、边界与逻辑错误、权限校验缺失）。
+
+要求：
+1. 只报告有明确代码证据的缺陷，说明触发条件；
+2. 每条缺陷给出 CWE 编号、缺陷名称、文件路径、行号和对应代码；
+3. 不确定的疑似缺陷单独列出，标注“待验证”；
+4. 输出 JSON 数组，字段为 cwe、name、file、line、at、reason。</code></pre>
+<p><b>运行结果</b>：模型命中 5 条真实缺陷（与植入的 5 处缺陷一一对应）；另将 <code>product_repository._order_clause</code> 中按校区生成 <code>CASE WHEN '{campus}' ...</code> 的字符串拼接标为“疑似 SQL 注入（待验证）”。人工复核确认 <code>campus</code> 与 <code>distance_km</code> 均来自 <code>config.CAMPUS_INFO</code> 常量表且经过 <code>float()</code> 转换，不含用户输入，判定为误报，记录在 <code>analyze/Qoder/false_positive.json</code>。</p>
+<p>此外，模型还指出了基线代码中的 3 个问题（未计入 <code>true_positive.json</code>，在修复阶段处理）：<code>validate_price</code> 对 NaN 返回 NaN、<code>validate_price(0.001)</code> 四舍五入后返回 0.0、<code>auth_service._CODE_PEPPER</code> 为硬编码 HMAC 密钥。</p>
+
+<h4>2.1.3 形式化工具：ESBMC 8.9.0</h4>
+<p><b>选择理由</b>：ESBMC 支持 Python 前端（通过 AST 转换到 GOTO 程序并进行有界模型检验），可用于验证分页等纯整数逻辑的边界性质。</p>
+<p><b>环境与转换方式</b>：下载 ESBMC 8.9.0 Windows x86_64 版本，可执行文件位于 <code>.tmp/esbmc/release/bin/esbmc.exe</code>。由于完整应用包含 Tkinter 界面与 SQLite 数据库，形式化前端无法直接建模，因此将与 <code>campus_trade/utils.py</code> 中 <code>paginate</code> 等价的核心函数抽取为独立验证入口 <code>analyze/ESBMC/harness/utils_paginate.py</code>，在顶层加入三条不变量断言（总页数为 3 时第 3 页必须可达；页码越界时钳制到最后一页；<code>page_size</code> 非正时按 1 处理）。运行命令：</p>
+<pre><code>.tmp/esbmc/release/bin/esbmc.exe analyze/ESBMC/harness/utils_paginate.py</code></pre>
+<p><b>运行结果</b>：</p>
+<ul>
+  <li>植入缺陷版本（<code>pages = max(1, total // safe_size)</code>）：ESBMC 报告 <span class="bad">VERIFICATION FAILED</span>，生成 1 个 VCC，断言 <code>safe_page == 3</code> 在第 19 行被违反（共 8 条性质中 1 条失败），给出反例轨迹，日志见 <code>analyze/ESBMC/esbmc_paginate.log</code>。</li>
+  <li>修复版本（<code>pages = max(1, (total + safe_size - 1) // safe_size)</code>）：<span class="ok">VERIFICATION SUCCESSFUL</span>，<b>0 of 8 properties failed, 8 passed</b>，日志见 <code>analyze/ESBMC/esbmc_paginate_fixed.log</code>。</li>
+</ul>
+
+<h3>2.2 评估分析工具</h3>
+<p>按实验手册要求，结果分别记录在 <code>analyze/&lt;工具&gt;/true_positive.json</code> 与 <code>false_positive.json</code> 中，字段为 <code>CWE</code>、<code>name</code>、<code>File</code>、<code>Line</code>、<code>At</code>。</p>
+
+<h4>2.2.1 植入缺陷与各工具检出情况</h4>
+<table>
+<tr><th>#</th><th>植入缺陷</th><th>CWE</th><th>位置</th><th>Bandit</th><th>Qoder</th><th>ESBMC</th></tr>
+<tr><td>1</td><td><code>list_accounts</code> 关键字直接拼接 LIKE 子句导致 SQL 注入</td><td>CWE-89</td><td><code>data/user_repository.py:144</code>（Bandit 报 153/156 汇点）</td><td class="ok">检出（TP，B608）</td><td class="ok">检出（TP）</td><td>不适用</td></tr>
+<tr><td>2</td><td>验证码使用 <code>random.randint</code> 生成，弱伪随机数</td><td>CWE-338</td><td><code>services/auth_service.py:102</code></td><td class="ok">检出（TP，B311）</td><td class="ok">检出（TP）</td><td>不适用</td></tr>
+<tr><td>3</td><td><code>Database.backup</code> 移除 try/finally，异常时连接泄漏</td><td>CWE-404</td><td><code>data/database.py:133</code></td><td class="bad">未检出</td><td class="ok">检出（TP）</td><td>不适用</td></tr>
+<tr><td>4</td><td><code>get_detail</code> 移除空值判断，商品不存在时 None 解引用</td><td>CWE-476</td><td><code>services/product_service.py:94</code></td><td class="bad">未检出</td><td class="ok">检出（TP）</td><td>不适用</td></tr>
+<tr><td>5</td><td><code>paginate</code> 页数使用向下取整改为 <code>total // safe_size</code>，末页不可达</td><td>CWE-193</td><td><code>utils.py:97</code></td><td class="bad">未检出</td><td class="ok">检出（TP）</td><td class="ok">检出（TP，断言失败）</td></tr>
+</table>
+
+<h4>2.2.2 各工具 TP / FP 统计</h4>
+<table>
+<tr><th>工具</th><th>报告总数</th><th>TP</th><th>FP</th><th>准确率（TP/已核查）</th><th>说明</th></tr>
+<tr><td>Bandit 1.9.4</td><td>10（植入后）</td><td>2（B608 一处缺陷两处告警、B311×1）</td><td>7（B608 参数化/白名单 SQL；按“最多核查 5 条”要求在 false_positive.json 记录 5 条代表样本）</td><td>2/10 = 20%（已核查 7 条中 2/7 ≈ 28.6%）</td><td>误报集中在 B608 模式匹配；对 CWE-404/476/193 无规则</td></tr>
+<tr><td>Qoder 大模型</td><td>6</td><td>5</td><td>1</td><td>5/6 ≈ 83.3%</td><td>漏报为 0（在给定 9 个关键文件中覆盖全部植入缺陷），另附加发现基线问题</td></tr>
+<tr><td>ESBMC 8.9.0</td><td>1</td><td>1</td><td>0</td><td>1/1 = 100%</td><td>只针对抽取的分页函数验证，精确给出反例；无法直接分析完整应用</td></tr>
+</table>
+
+<h4>2.2.3 误报原因分析</h4>
+<ul>
+  <li><b>Bandit 的 B608 误报</b>：B608 基于语法模式检测“含 f-string / <code>%</code> / 字符串拼接的 SQL 语句”，并不追踪拼接片段是否来自常量或白名单。例如 <code>product_repository.py:159</code> 中 <code>assignments</code> 由固定列名白名单生成，值仍走 <code>?</code> 占位符；<code>product_repository.py:394</code> 的 <code>{placeholders}</code> 仅是 <code>', '.join('?' ...)</code> 生成的占位符个数；<code>audit_repository.py:100</code>、<code>product_repository.py:261</code>、<code>report_repository.py:96</code> 的 <code>{where}</code> 只由固定条件片段拼接，参数全部通过 <code>params</code> 绑定。函数内数据流追踪缺失是误报的主要原因。而 <code>user_repository.py:144</code> 的 <code>keyword</code> 直接来自管理员搜索输入，确实可注入，因此同类告警中既有 FP 也有 TP，需要人工结合数据来源判定。</li>
+  <li><b>Qoder 的 FP</b>：<code>_order_clause</code> 中的 <code>CASE WHEN '{campus}' ...</code> 形式上是字符串插值，模型按“SQL 拼接”模式给出“疑似”标记，但未进一步确认 <code>campus</code> 来自 <code>config.CAMPUS_INFO</code> 常量、<code>distance_km</code> 经 <code>float()</code>，且外层键为白名单。人工复核后判为误报。这体现了大模型“宁多勿漏”的保守倾向，也说明必须对模型输出做人工验证。</li>
+  <li><b>工具限制与代码复杂性</b>：Bandit 缺少跨过程、跨文件数据流分析，无法发现资源泄漏与空指针；ESBMC 需要人工抽取验证模型并编写断言，验证能力取决于断言是否覆盖关键性质；大模型不受固定规则限制，能给出语义级判断，但存在保守误报，需要人工复核。</li>
+</ul>
+
+<h3>2.3 对比分析工具能力与推荐组合</h3>
+<table>
+<tr><th>能力维度</th><th>Bandit（静态分析）</th><th>Qoder（大模型）</th><th>ESBMC（形式化）</th></tr>
+<tr><td>注入 / 危险 API 模式</td><td>强：B608/B311 直接命中，但伴随较多模式误报</td><td>强：能结合上下文确认数据来源</td><td>弱：不直接分析 SQL/随机数</td></tr>
+<tr><td>资源泄漏 / 空指针</td><td>弱：无对应规则</td><td>强：可跨函数发现</td><td>中：需抽取模型并手写性质</td></tr>
+<tr><td>数值边界 / 逻辑错误</td><td>弱</td><td>中：可发现逻辑可疑点，需验证</td><td>强：给出精确反例，证明/证伪明确</td></tr>
+<tr><td>误报控制</td><td>误报多、可解释、可批量扫描</td><td>误报少但需复核</td><td>误报极低，结论可靠</td></tr>
+<tr><td>自动化程度 / 成本</td><td>高，秒级扫描、易接入 CI</td><td>中，需要 Prompt 与人工核查</td><td>低，需要人工建模与断言</td></tr>
+</table>
+<p><b>推荐组合</b>：在类似 Python 桌面/服务项目中，推荐采用“<b>Bandit 作为提交前/CI 的快速安全基线 + Qoder 等大模型做语义级审查与测试补全 + 对关键纯函数使用 ESBMC 做形式化边界验证</b>”的三层组合。Bandit 负责零成本的模式告警，但必须配合白名单与人工研判降低误报；大模型覆盖静态规则盲区（空指针、资源泄漏、业务逻辑），重点用于生成候选缺陷并由人复核；对分页、金额计算等核心算法可抽取为小模型交给 ESBMC 给出确定性结论。三者互补可以兼顾覆盖率、准确率与成本。</p>
+
+<h2 class="pagebreak">三、软件测试部分</h2>
+
+<h3>3.1 单元测试与集成测试报告</h3>
+
+<h4>3.1.1 测试目的与测试对象</h4>
+<p>测试目的：验证输入校验子功能的正确性与边界安全性，暴露校验器与业务代码中的缺陷；通过跨模块集成测试验证注册/认证、认证升级、发布审核、搜索、预约交易、通知等模块之间的协作与权限边界。</p>
+<ul>
+  <li><b>单元测试对象</b>：<code>campus_trade.domain.validators</code>（子功能聚焦于 <code>validate_price</code>，同时覆盖同模块全部 10 个校验函数），包含手机号规范化、验证码、昵称、文本清洗、价格、图片、商品输入、搜索过滤、联系方式检测/脱敏等函数。</li>
+  <li><b>集成测试对象</b>：<code>AuthService</code>、<code>UserService</code>、<code>ProductService</code>、<code>SearchService</code>、<code>ReservationService</code>、<code>NotificationService</code> 共 6 个服务模块（无 mock，使用真实 SQLite 临时数据库）。</li>
+</ul>
+
+<h4>3.1.2 测试环境、工具与方法</h4>
+<ul>
+  <li>环境：Windows 11 x64，Python 3.13.7；CI 环境为 Ubuntu latest + Python 3.13。</li>
+  <li>工具：pytest 9.2.0、pytest-cov 7.1.0（语句 + 分支覆盖）；Atheris 3.1.0（模糊测试）；GitHub Actions（CI）。</li>
+  <li>方法：单元测试采用等价类划分、边界值分析（如昵称长度 1/2/20/21、图片数量 0/6/7、大小 5MB+1、价格 0/负数/最大值/最大值+1/NaN/0.001/bool）与 <code>pytest.mark.parametrize</code> 参数化；集成测试采用自顶向下场景驱动，串联服务 API，通过状态枚举与通知记录断言结果。覆盖率统计包含语句覆盖与分支覆盖。</li>
+</ul>
+
+<h4>3.1.3 单元测试结果</h4>
+<p>单元测试文件：<code>tests/test_validators_unit.py</code>，共 42 个用例（含参数化展开）。日志：<code>test/unit_coverage.log</code>（修复前）、<code>test/unit_coverage_after_fix.log</code>（修复后）。修复前结果：<b>39 passed, 3 failed</b>，失败用例如下：</p>
+<table>
+<tr><th>用例</th><th>输入</th><th>预期输出</th><th>修复前实际输出</th><th>结论</th></tr>
+<tr><td><code>test_price_rejects_non_finite_value</code></td><td><code>validate_price(float("nan"))</code></td><td>抛出 <code>ValidationError</code></td><td class="bad">返回 <code>nan</code>（<code>nan &lt;= 0</code> 与 <code>nan &gt; MAX_PRICE</code> 均为 False，绕过校验）</td><td>暴露基线缺陷 CWE-20</td></tr>
+<tr><td><code>test_price_rejects_positive_value_that_rounds_to_zero</code></td><td><code>validate_price(0.001)</code></td><td>抛出 <code>ValidationError</code></td><td class="bad">返回 <code>0.0</code>（四舍五入后违反“价格必须大于 0”）</td><td>暴露基线缺陷</td></tr>
+<tr><td><code>test_price_rejects_zero_negative_and_out_of_range[True]</code></td><td><code>validate_price(True)</code></td><td>抛出 <code>ValidationError</code></td><td class="bad">返回 <code>1.0</code>（<code>bool</code> 是 <code>int</code> 子类）</td><td>暴露基线缺陷 CWE-20</td></tr>
+<tr><td>其余 39 个用例</td><td>合法/非法手机号、验证码、昵称、文本、图片、商品输入、搜索过滤、联系方式等</td><td>按规则接受或抛出 <code>ValidationError</code></td><td class="ok">与预期一致</td><td>通过</td></tr>
+</table>
+<p>修复后重新运行：<b>42 passed</b>。覆盖率（语句 + 分支）结果：</p>
+<pre><code>Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+campus_trade\domain\validators.py     114      0     64      0   100%
+-------------------------------------------------------------------------------
+TOTAL                                 114      0     64      0   100%</code></pre>
+<p>满足“子功能/测试对象覆盖率 ≥ 80% 或测试用例 ≥ 10 条”的要求：覆盖率 100%（语句与分支全部覆盖），用例 42 条。对全项目运行覆盖率统计为 4905 条语句、1018 个分支、总覆盖率 44%（<code>test/coverage_all_after_fix.log</code>），CI 中会生成并上传 <code>coverage.xml</code> 工件。</p>
+
+<h4>3.1.4 集成测试结果</h4>
+<p>集成测试文件：<code>tests/test_integration_flow.py</code>，日志：<code>test/integration.log</code>，结果 <b>2 passed</b>。</p>
+<table>
+<tr><th>测试用例</th><th>覆盖模块与流程</th><th>预期输出</th><th>实际输出</th></tr>
+<tr><td><code>test_full_trade_flow_across_six_modules</code></td><td>AuthService（验证码登录）→ UserService（校园认证升级为 SELLER）→ ProductService（创建商品 PENDING、管理员审核 PUBLISHED）→ SearchService（关键词搜索命中）→ ReservationService（预约 PENDING → 卖家确认 CONFIRMED → 买卖双方确认完成交易）→ NotificationService（卖家收到预约通知、买家收到交易完成通知）</td><td>认证后角色为 SELLER；创建状态 PENDING；审核后 PUBLISHED；搜索命中 1 条；预约 PENDING→CONFIRMED；第一次确认 <code>completed=False</code>，第二次 <code>completed=True</code>；通知类型包含 <code>RESERVATION_CREATED</code> 与 <code>TRADE_COMPLETED</code>；交易完成后再次搜索 total=0</td><td class="ok">全部断言通过</td></tr>
+<tr><td><code>test_integration_permission_and_visibility_guards</code></td><td>ProductService / SearchService / ReservationService 权限与可见性：未认证用户发布商品；未审核商品搜索隐藏；审核后可见；卖家预约自己的商品</td><td>未认证发布抛 <code>PermissionDeniedError</code>；PENDING 商品搜索 total=0；审核后 total=1；卖家自预约抛 <code>PermissionDeniedError</code></td><td class="ok">全部断言通过</td></tr>
+</table>
+<div class="note">测试过程中发现并修正了一处测试假设错误：最初版本误认为“未认证买家不能预约商品”，检查服务层代码后确认平台仅对发布商品的卖家要求认证，买家预约无需认证，因此将用例改为验证“未认证用户不能发布商品”和“卖家不能预约自己的商品”。这也说明集成测试必须依据真实业务规则断言，而不能凭直觉编写。</div>
+<p>修复 5 处注入缺陷与 4 处基线缺陷后，全量测试套件 <code>python -m pytest</code> 结果：<b>158 passed</b>（原有 114 个测试 + 新增 42 个单元测试 + 2 个集成测试），日志见 <code>test/full_test.log</code>；Pylint 评分 <b>10.00/10</b>（<code>test/pylint_after_fix.log</code>）。修复前全量运行有 4 个失败：<code>test_pagination_metadata</code>（分页差一缺陷）与上述 3 个价格校验用例。</p>
+
+<h3>3.2 模糊测试报告</h3>
+<h4>3.2.1 模糊测试工具与测试对象</h4>
+<p>工具：Atheris 3.1.0（基于 libFuzzer 的 Python 覆盖率引导模糊测试工具），运行在 WSL Ubuntu（Python 3.14.4）环境。测试脚本位于 <code>test/fuzz/</code>：</p>
+<ul>
+  <li><code>test/fuzz/fuzz_paginate.py</code>：使用 <code>FuzzedDataProvider</code> 生成 <code>total/page/page_size</code> 三个整数，断言不变量：① <code>1 &lt;= safe_page &lt;= expected_pages</code>；② 请求页码不小于总页数时必须钳制到最后一页；③ <code>offset == (safe_page - 1) * safe_size</code>。</li>
+  <li><code>test/fuzz/fuzz_price.py</code>：消费最长 24 字符的 Unicode 字符串调用 <code>validate_price</code>，若未抛 <code>ValidationError</code>，则断言返回值有限、严格大于 0 且不超过 <code>MAX_PRICE=999999.0</code>；附带字典 <code>test/fuzz/price.dict</code>（libFuzzer 语法需带引号：<code>"nan"</code>、<code>"NaN"</code>、<code>"inf"</code>、<code>"-inf"</code>、<code>"0.001"</code>）引导边界输入。</li>
+</ul>
+
+<h4>3.2.2 发现的崩溃输入与复现</h4>
+<table>
+<tr><th>对象</th><th>崩溃文件（原始字节）</th><th>解析后的输入</th><th>崩溃/断言信息</th></tr>
+<tr><td>paginate</td><td><code>test/fuzz/crashes/paginate/crash-ac3a2ffeea51a71c538e177fc729d35e90775fdb</code><br><code>64 64 64 64 0a 00 00 22 54 00 00</code>（11 字节，小端）</td><td><code>total=1684300900</code>，<code>page=570425354</code>，<code>page_size=84</code></td><td class="bad">AssertionError: last page unreachable: paginate(1684300900, 570425354, 84) -&gt; 20051201, expected 20051202</td></tr>
+<tr><td>validate_price</td><td><code>test/fuzz/crashes/price/crash-b1b76984801f55d156fd6e34fef0860ce2028701</code><br><code>2b 4e 61 4e</code>（即 <code>+NaN</code>）</td><td><code>validate_price("+NaN")</code></td><td class="bad">AssertionError: validate_price accepted invalid input 'NaN' -&gt; nan</td></tr>
+</table>
+<p>说明：分页崩溃中真实总页数为 <code>ceil(1684300900 / 84) = 20051202</code>，而缺陷代码 <code>total // safe_size = 20051201</code>，导致请求最后一页（页码 570425354）被钳制到 20051201，末页永远不可达，属于典型的 CWE-193 差一错误。价格崩溃中 <code>float("+NaN")</code> 得到 <code>nan</code>，随后的 <code>value &lt;= 0</code> 与 <code>value &gt; MAX_PRICE</code> 判断对 NaN 均为 False，从而绕过全部范围校验（CWE-20）。</p>
+<p><b>复现命令与结果</b>（复现日志：<code>test/fuzz/crashes/paginate/reproduce.log</code>、<code>test/fuzz/crashes/price/reproduce.log</code>）：</p>
+<pre><code>python3 test/fuzz/fuzz_paginate.py test/fuzz/crashes/paginate/crash-ac3a2ffeea51a71c538e177fc729d35e90775fdb
+# -> AssertionError: last page unreachable: paginate(1684300900, 570425354, 84)
+#    -> 20051201, expected 20051202
+
+python3 test/fuzz/fuzz_price.py test/fuzz/crashes/price/crash-b1b76984801f55d156fd6e34fef0860ce2028701
+# -> AssertionError: validate_price accepted invalid input 'NaN' -> nan</code></pre>
+<p><b>修复后回归验证</b>：对两个崩溃输入重新执行 harness 均正常退出（<code>test/fuzz/verify_fixed_paginate.log</code>、<code>test/fuzz/verify_fixed_price.log</code>）；随后各进行约 15 秒的重新模糊测试，分页执行 11,196,505 次、价格执行 6,902,120 次均未再发现崩溃（<code>test/fuzz/verify_fixed_rerun_paginate.log</code>、<code>test/fuzz/verify_fixed_rerun_price.log</code>）。</p>
+
+<h3>3.3 持续集成（CI）报告</h3>
+<p>在项目根目录创建 <code>.github/workflows/ci.yml</code>，推送到 GitHub 后 Actions 自动运行。完整内容（已提交至仓库，提交 <code>2b4091a</code>）：</p>
+<pre><code>name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Run tests with coverage
+        run: |
+          python -m pytest tests \
+            --cov=campus_trade \
+            --cov-branch \
+            --cov-report=term-missing \
+            --cov-report=xml:coverage.xml
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+          if-no-files-found: ignore</code></pre>
+<p><b>关键配置说明</b>：</p>
+<ul>
+  <li><b>触发条件</b>：<code>on.push.branches: [main]</code> 与 <code>on.pull_request.branches: [main]</code>，即向 <code>main</code> 推送代码或提交以 <code>main</code> 为目标的 PR 时自动触发。</li>
+  <li><b>运行环境</b>：<code>runs-on: ubuntu-latest</code>，任务超时上限 <code>timeout-minutes: 10</code>，防止异常任务长期占用。</li>
+  <li><b>检出与 Python 环境</b>：<code>actions/checkout@v4</code> 拉取代码；<code>actions/setup-python@v5</code> 安装 Python 3.13（与本地开发版本一致）。</li>
+  <li><b>依赖安装</b>：升级 pip 后安装 <code>requirements-dev.txt</code>（含 pytest 9.2.0、pytest-cov 7.1.0、pylint 4.1.4 等开发依赖；项目运行时仅依赖标准库，无需安装第三方运行时包）。</li>
+  <li><b>测试与覆盖率</b>：<code>python -m pytest tests</code> 执行全部 158 个测试，同时启用 <code>--cov=campus_trade --cov-branch</code> 统计语句与分支覆盖，终端输出缺失行并生成 <code>coverage.xml</code>。</li>
+  <li><b>工件上传</b>：<code>if: always()</code> 保证即使测试失败也尝试上传覆盖率报告；<code>actions/upload-artifact@v4</code> 将 <code>coverage.xml</code> 保存为 <code>coverage-report</code> 工件，<code>if-no-files-found: ignore</code> 避免因文件缺失产生额外失败。</li>
+</ul>
+<p><b>运行结果</b>：提交 <code>78ab1bc</code> 推送后，GitHub Actions 工作流 <code>CI</code>（run id <code>50021473196</code>）被 <code>push</code> 事件触发并成功完成：状态 <span class="ok">Success</span>，总耗时 17s，<code>test</code> 任务全部步骤（Set up job、Checkout、Set up Python、Install dependencies、Run tests with coverage、Upload coverage report、Post steps、Complete job）均为成功（绿色对勾），生成 1 个工件 <code>coverage-report</code>（15.2 KB）。运行页面：<code>https://github.com/Caropul/SE-lab4/actions/runs/50021473196</code>。截图见下：</p>
+<img class="shot" src="ci_actions_success.png" alt="GitHub Actions 运行成功截图">
+<div class="caption">图 3-1　GitHub Actions 工作流 CI 在提交 78ab1bc 上运行成功（工作流名称 CI、触发事件 push、test 任务成功绿色对勾、覆盖率工件已生成）</div>
+
+<h2 class="pagebreak">四、软件修复报告</h2>
+<p>根据 2.1 分析与 2.2/3.2 测试结果，共定位并修复 9 个缺陷：5 个植入缺陷（提交 <code>e6429b7</code> 引入，提交 <code>78ab1bc</code> 修复）和 4 个基线缺陷（单元测试/模糊测试/大模型分析发现）。</p>
+
+<h3>4.1 注入缺陷修复（5 处）</h3>
+<table>
+<tr><th>#</th><th>缺陷与 CWE</th><th>代码位置</th><th>修复前</th><th>修复后</th><th>验证</th></tr>
+<tr><td>1</td><td>SQL 注入（CWE-89）</td><td><code>campus_trade/data/user_repository.py:144</code></td><td><code>clauses.append(f"(nickname LIKE '%{keyword}%' OR phone LIKE '%{keyword}%')")</code></td><td><code>clauses.append("(nickname LIKE ? OR phone LIKE ?)")</code><br><code>params.extend([f"%{keyword}%", f"%{keyword}%"])</code></td><td>修复后 user_repository 的 2 条 B608 告警消失，告警总数由 10 条恢复为基线 9 条已知误报</td></tr>
+<tr><td>2</td><td>弱伪随机数（CWE-338）</td><td><code>campus_trade/services/auth_service.py:102</code></td><td><code>str(random.randint(0, 9)) for _ in range(VERIFICATION_CODE_LENGTH)</code></td><td><code>str(secrets.randbelow(10)) for _ in range(VERIFICATION_CODE_LENGTH)</code>（删除 <code>import random</code>）</td><td>Bandit B311 告警消失</td></tr>
+<tr><td>3</td><td>异常时数据库连接泄漏（CWE-404）</td><td><code>campus_trade/data/database.py:133</code></td><td>顺序执行 <code>source.backup(target); target.commit(); target.close(); source.close()</code>，无 try/finally</td><td>使用 <code>try: source.backup(target); target.commit() finally: target.close(); source.close()</code></td><td>Qoder 报告缺陷；修复后全量测试通过</td></tr>
+<tr><td>4</td><td>空指针/None 解引用（CWE-476）</td><td><code>campus_trade/services/product_service.py:94</code></td><td>移除 <code>if product is None: raise NotFoundError(...)</code> 后直接访问 <code>product.seller_id</code></td><td>恢复 <code>if product is None: raise NotFoundError("商品不存在或已被删除")</code></td><td>Qoder 报告缺陷；全量测试通过</td></tr>
+<tr><td>5</td><td>分页差一错误（CWE-193）</td><td><code>campus_trade/utils.py:97</code></td><td><code>pages = max(1, total // safe_size)</code></td><td><code>pages = max(1, (total + safe_size - 1) // safe_size)</code></td><td>ESBMC 由 VERIFICATION FAILED 变为 VERIFICATION SUCCESSFUL（8/8）；原有测试 <code>test_pagination_metadata</code> 与 Atheris 崩溃输入均通过</td></tr>
+</table>
+
+<h3>4.2 基线缺陷修复（4 处）</h3>
+<h4>4.2.1 <code>validate_price</code> 接受 NaN（CWE-20）</h4>
+<p>位置：<code>campus_trade/domain/validators.py:128-136</code>。修复前 <code>float("nan")</code> 返回 NaN，<code>nan &lt;= 0</code> 与 <code>nan &gt; MAX_PRICE</code> 均为 False，所有校验均被绕过（Atheris 崩溃输入 <code>+NaN</code> 与单元测试均复现）。修复：在范围判断前增加 <code>if not math.isfinite(value): raise ValidationError(f"{field_name}必须是有限的数字")</code>，并导入 <code>math</code>。</p>
+
+<h4>4.2.2 <code>validate_price</code> 接受布尔值（CWE-20）</h4>
+<p>位置：<code>campus_trade/domain/validators.py:115-136</code>。Python 中 <code>bool</code> 是 <code>int</code> 的子类，<code>float(True) == 1.0</code>，导致价格可被 <code>True</code>/<code>False</code> 绕过类型约束（<code>True</code> 通过为 1.0，<code>False</code> 因 0 抛出）。修复：入口处增加 <code>if isinstance(price, bool): raise ValidationError(f"{field_name}必须是数字")</code>。</p>
+
+<h4>4.2.3 <code>validate_price</code> 正值四舍五入后为 0</h4>
+<p>位置：<code>campus_trade/domain/validators.py:132-140</code>。<code>0.001</code> 在舍入前 &gt; 0，但 <code>round(0.001, 2) == 0.0</code>，违反“价格严格大于 0”的业务约束。修复：先计算 <code>rounded = round(value, 2)</code>，若 <code>rounded &lt;= 0</code> 则抛出 <code>ValidationError(f"{field_name}必须大于 0")</code>，再返回 <code>rounded</code>。</p>
+
+<h4>4.2.4 硬编码验证码 HMAC 密钥（CWE-321 / CWE-798）</h4>
+<p>位置：<code>campus_trade/services/auth_service.py:35</code>。修复前 <code>_CODE_PEPPER = "campus-trade::verification-code::v1"</code> 为源码中的固定密钥，一旦泄露所有验证码哈希均可被离线暴力枚举。修复：<code>_CODE_PEPPER = os.environ.get("CAMPUS_TRADE_CODE_PEPPER") or secrets.token_hex(32)</code>，部署时可通过环境变量注入持久密钥，未配置时使用进程级 <code>secrets</code> 随机 256 位密钥，源码中不再包含硬编码秘密。该修改不影响正常登录流程（同一进程内生成与校验使用同一密钥），全量测试通过。</p>
+
+<h3>4.3 修复后回归验证</h3>
+<table>
+<tr><th>验证项</th><th>修复前</th><th>修复后</th><th>证据文件</th></tr>
+<tr><td>全量 pytest</td><td>154 passed, 4 failed</td><td class="ok">158 passed</td><td><code>test/full_test.log</code></td></tr>
+<tr><td>validators 单元测试与覆盖率</td><td>39 passed, 3 failed；覆盖率 100%</td><td class="ok">42 passed；114 语句、64 分支、100%</td><td><code>test/unit_coverage_after_fix.log</code></td></tr>
+<tr><td>集成测试</td><td>2 passed</td><td class="ok">2 passed</td><td><code>test/integration.log</code></td></tr>
+<tr><td>Pylint</td><td>10.00/10</td><td class="ok">10.00/10</td><td><code>test/pylint_after_fix.log</code></td></tr>
+<tr><td>Bandit</td><td>10 条（含 2 条真实告警）</td><td>9 条（均为已知基线误报，注入告警消失）</td><td><code>analyze/Bandit/bandit_fixed_report.json</code></td></tr>
+<tr><td>ESBMC 分页验证</td><td>VERIFICATION FAILED（1 条断言被违反）</td><td class="ok">VERIFICATION SUCCESSFUL（0 of 8 failed, 8 passed）</td><td><code>analyze/ESBMC/esbmc_paginate_fixed.log</code></td></tr>
+<tr><td>Atheris 崩溃输入复现</td><td>2 个输入均触发 AssertionError</td><td class="ok">2 个输入均正常退出（各 3 ms）</td><td><code>test/fuzz/verify_fixed_*.log</code></td></tr>
+<tr><td>Atheris 重新模糊测试（约 15s）</td><td>—</td><td class="ok">分页 11,196,505 次、价格 6,902,120 次，0 崩溃</td><td><code>test/fuzz/verify_fixed_rerun_*.log</code></td></tr>
+<tr><td>GitHub Actions CI</td><td>—</td><td class="ok">CI 工作流 Success（17s，coverage-report 工件）</td><td><code>docs/ci_actions_success.png</code></td></tr>
+</table>
+
+<h2>五、大模型使用过程与心得</h2>
+<h3>5.1 使用过程</h3>
+<ul>
+  <li><b>辅助缺陷分析</b>：使用 Qoder 按设计的 Prompt 分析 9 个关键模块，得到 5 条注入缺陷的准确报告以及 1 条疑似误报；结合 Prompt 中“疑似项标注待验证”的要求，对每条结果人工核对代码与数据流。</li>
+  <li><b>辅助生成测试</b>：使用大模型协助梳理 <code>validators.py</code> 的边界条件、生成单元测试与集成测试骨架；测试文件中的断言均经过运行验证并在修复后回归。</li>
+  <li><b>辅助定位与修复</b>：对 Bandit、ESBMC、Atheris 告警与崩溃输入，借助大模型解释根因、给出候选修复方案（如 <code>math.isfinite</code>、<code>secrets.randbelow</code>、参数化查询），再由人工确认与测试验证。</li>
+</ul>
+<h3>5.2 心得与人工复核案例</h3>
+<ul>
+  <li><b>不能完全依赖大模型结论</b>：模型把 <code>_order_clause</code> 的常量表插值标为“疑似 SQL 注入”，复核后发现其为误报；反过来，模型也提示了 <code>_CODE_PEPPER</code> 硬编码等基线问题，说明模型适合“提候选、扩覆盖面”，但结论必须由人结合代码证据判定。</li>
+  <li><b>Prompt 约束很重要</b>：要求“仅报告有明确代码证据的缺陷、给出 CWE/行号、疑似项单独列出”，使输出可以直接映射到 <code>true_positive.json</code>/<code>false_positive.json</code>，也便于逐条复核。</li>
+  <li><b>测试是最好的验证器</b>：大模型给出的修复建议（如拒绝 NaN、拒绝 bool、四舍五入后再判正、分页向上取整）最终都通过单元测试、Atheris 崩溃输入复现与 ESBMC 断言验证；集成测试中模型最初还给出了错误的“未认证买家不可预约”假设，运行失败后回到服务层代码才纠正，体现了以实际代码与测试结果为准的重要性。</li>
+  <li><b>工具互补</b>：Bandit 快但误报多，Qoder 覆盖面广但需复核，ESBMC 精确但需要人工建模；三者结合加上自动化测试与 CI，才能较完整地保障软件质量。</li>
+</ul>
+
+<h2>附录：提交目录结构</h2>
+<pre><code>实验4_251220008_胡世远/
+├── 实验报告.pdf
+├── project/                 （完整项目源码，含 .github/workflows/ci.yml）
+├── analyze/
+│   ├── Bandit/              （true_positive.json、false_positive.json、扫描报告）
+│   ├── Qoder/               （true_positive.json、false_positive.json、prompt.md）
+│   └── ESBMC/               （true_positive.json、false_positive.json、harness/、验证日志）
+└── test/
+    ├── unit_coverage.log
+    ├── unit_coverage_after_fix.log
+    ├── integration.log
+    ├── full_test.log
+    ├── coverage_all_after_fix.log
+    ├── pylint_after_fix.log
+    └── fuzz/                （fuzz_paginate.py、fuzz_price.py、price.dict、corpus/、crashes/、复现与回归日志）</code></pre>
+</body>
+</html>
