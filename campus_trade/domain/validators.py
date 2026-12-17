@@ -7,6 +7,7 @@ returning boolean flags, which keeps the service layer readable.
 
 from __future__ import annotations
 
+import math
 import re
 from pathlib import Path
 
@@ -125,15 +126,22 @@ def validate_price(price: float | str | None, *, field_name: str = "价格") -> 
     Raises:
         ValidationError: If the amount is not a positive number within range.
     """
+    if isinstance(price, bool):
+        raise ValidationError(f"{field_name}必须是数字")
     try:
         value = float(price)  # type: ignore[arg-type]
     except (TypeError, ValueError) as exc:
         raise ValidationError(f"{field_name}必须是数字") from exc
+    if not math.isfinite(value):
+        raise ValidationError(f"{field_name}必须是有限的数字")
     if value <= 0:
         raise ValidationError(f"{field_name}必须大于 0")
     if value > MAX_PRICE:
         raise ValidationError(f"{field_name}不能超过 {MAX_PRICE:.0f}")
-    return round(value, 2)
+    rounded = round(value, 2)
+    if rounded <= 0:
+        raise ValidationError(f"{field_name}必须大于 0")
+    return rounded
 
 
 def validate_images(images: tuple[str, ...] | list[str]) -> tuple[str, ...]:

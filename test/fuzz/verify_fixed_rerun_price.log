@@ -1,0 +1,45 @@
+INFO: Instrumenting campus_trade
+INFO: Instrumenting campus_trade.domain
+INFO: Instrumenting campus_trade.domain.enums
+INFO: Instrumenting __future__
+INFO: Instrumenting campus_trade.domain.errors
+INFO: Instrumenting campus_trade.domain.validators
+INFO: Instrumenting campus_trade.config
+INFO: Instrumenting campus_trade.domain.models
+INFO: Instrumenting datetime
+INFO: Instrumenting _datetime
+WARNING: It looks like this module is imported by a custom loader. Atheris has experimental support for this. However, it may be incompatible with certain libraries. If you experience unusual errors or poor coverage collection, try atheris.instrument_all() instead, add enable_loader_override=False to instrument_imports(), or file an issue on GitHub.
+INFO: Instrumenting campus_trade.domain.labels
+INFO: Using built-in libfuzzer
+WARNING: Failed to find function "__sanitizer_acquire_crash_state".
+WARNING: Failed to find function "__sanitizer_print_stack_trace".
+WARNING: Failed to find function "__sanitizer_set_death_callback".
+Dictionary: 5 entries
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 650048740
+INFO:        7 files found in test/fuzz/corpus/price
+INFO: -max_len is not provided; libFuzzer will not generate inputs larger than 4096 bytes
+INFO: seed corpus: files: 7 min: 6b max: 31b total: 97b rss: 43Mb
+#8	INITED cov: 6 ft: 6 corp: 1/6b exec/s: 0 rss: 43Mb
+#13	REDUCE cov: 6 ft: 6 corp: 1/5b lim: 6 exec/s: 0 rss: 43Mb L: 5/5 MS: 5 CopyPart-ManualDict-ShuffleBytes-CopyPart-EraseBytes- DE: "0.001"-
+#24	REDUCE cov: 10 ft: 10 corp: 2/10b lim: 6 exec/s: 0 rss: 43Mb L: 5/5 MS: 1 ShuffleBytes-
+#27	REDUCE cov: 10 ft: 10 corp: 2/8b lim: 6 exec/s: 0 rss: 43Mb L: 3/5 MS: 3 CopyPart-ChangeASCIIInt-EraseBytes-
+#39	REDUCE cov: 10 ft: 10 corp: 2/7b lim: 6 exec/s: 0 rss: 43Mb L: 2/5 MS: 2 ChangeBit-EraseBytes-
+#41	REDUCE cov: 10 ft: 10 corp: 2/6b lim: 6 exec/s: 0 rss: 43Mb L: 1/5 MS: 2 ChangeASCIIInt-EraseBytes-
+#57	REDUCE cov: 10 ft: 10 corp: 2/5b lim: 6 exec/s: 0 rss: 43Mb L: 4/4 MS: 1 EraseBytes-
+#63	REDUCE cov: 11 ft: 11 corp: 3/9b lim: 6 exec/s: 0 rss: 43Mb L: 4/4 MS: 1 ChangeByte-
+#80	REDUCE cov: 11 ft: 11 corp: 3/8b lim: 6 exec/s: 0 rss: 43Mb L: 3/4 MS: 2 CopyPart-EraseBytes-
+#184	REDUCE cov: 11 ft: 11 corp: 3/7b lim: 6 exec/s: 0 rss: 43Mb L: 2/4 MS: 4 CrossOver-ShuffleBytes-ChangeBinInt-CrossOver-
+#199	REDUCE cov: 12 ft: 12 corp: 4/13b lim: 6 exec/s: 0 rss: 43Mb L: 6/6 MS: 5 CopyPart-ChangeBit-CrossOver-InsertByte-PersAutoDict- DE: "0.001"-
+#323	REDUCE cov: 13 ft: 13 corp: 5/17b lim: 6 exec/s: 0 rss: 43Mb L: 4/6 MS: 4 ChangeASCIIInt-CopyPart-ChangeBit-ManualDict- DE: "-inf"-
+#432	REDUCE cov: 13 ft: 13 corp: 5/16b lim: 6 exec/s: 0 rss: 43Mb L: 3/6 MS: 4 ShuffleBytes-EraseBytes-CopyPart-ChangeByte-
+#648	REDUCE cov: 13 ft: 13 corp: 5/15b lim: 8 exec/s: 0 rss: 43Mb L: 2/6 MS: 1 EraseBytes-
+#1025	REDUCE cov: 14 ft: 14 corp: 6/23b lim: 11 exec/s: 0 rss: 43Mb L: 8/8 MS: 2 CopyPart-CopyPart-
+#2821	REDUCE cov: 14 ft: 14 corp: 6/22b lim: 25 exec/s: 0 rss: 43Mb L: 5/8 MS: 1 EraseBytes-
+#21484	REDUCE cov: 14 ft: 14 corp: 6/19b lim: 205 exec/s: 0 rss: 43Mb L: 5/5 MS: 3 EraseBytes-ChangeASCIIInt-ChangeBinInt-
+#55071	REDUCE cov: 14 ft: 14 corp: 6/18b lim: 535 exec/s: 0 rss: 43Mb L: 4/5 MS: 2 ChangeBinInt-EraseBytes-
+#1048576	pulse  cov: 14 ft: 14 corp: 6/18b lim: 4096 exec/s: 524288 rss: 43Mb
+#2097152	pulse  cov: 14 ft: 14 corp: 6/18b lim: 4096 exec/s: 419430 rss: 43Mb
+#4194304	pulse  cov: 14 ft: 14 corp: 6/18b lim: 4096 exec/s: 466033 rss: 43Mb
+#6902120	DONE   cov: 14 ft: 14 corp: 6/18b lim: 4096 exec/s: 431382 rss: 43Mb
+Done 6902120 runs in 16 second(s)

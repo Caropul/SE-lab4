@@ -1,0 +1,28 @@
+INFO: Instrumenting campus_trade
+INFO: Instrumenting campus_trade.utils
+INFO: Instrumenting __future__
+INFO: Instrumenting uuid
+INFO: Instrumenting datetime
+INFO: Instrumenting _datetime
+WARNING: It looks like this module is imported by a custom loader. Atheris has experimental support for this. However, it may be incompatible with certain libraries. If you experience unusual errors or poor coverage collection, try atheris.instrument_all() instead, add enable_loader_override=False to instrument_imports(), or file an issue on GitHub.
+INFO: Using built-in libfuzzer
+WARNING: Failed to find function "__sanitizer_acquire_crash_state".
+WARNING: Failed to find function "__sanitizer_print_stack_trace".
+WARNING: Failed to find function "__sanitizer_set_death_callback".
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 1545519617
+INFO:        1 files found in test/fuzz/corpus/paginate
+INFO: -max_len is not provided; libFuzzer will not generate inputs larger than 4096 bytes
+INFO: seed corpus: files: 1 min: 10b max: 10b total: 10b rss: 43Mb
+#2	INITED cov: 1 ft: 1 corp: 1/10b exec/s: 0 rss: 43Mb
+#3	REDUCE cov: 1 ft: 1 corp: 1/8b lim: 10 exec/s: 0 rss: 43Mb L: 8/8 MS: 1 EraseBytes-
+#8	REDUCE cov: 1 ft: 1 corp: 1/5b lim: 10 exec/s: 0 rss: 43Mb L: 5/5 MS: 5 ChangeByte-ChangeByte-ChangeBinInt-CMP-EraseBytes- DE: "\001\000\000\000\000\000\000\000"-
+#12	REDUCE cov: 1 ft: 1 corp: 1/1b lim: 10 exec/s: 0 rss: 43Mb L: 1/1 MS: 4 ChangeByte-InsertByte-ChangeByte-CrossOver-
+#2097152	pulse  cov: 1 ft: 1 corp: 1/1b lim: 4096 exec/s: 699050 rss: 43Mb
+#4194304	pulse  cov: 1 ft: 1 corp: 1/1b lim: 4096 exec/s: 699050 rss: 43Mb
+#8388608	pulse  cov: 1 ft: 1 corp: 1/1b lim: 4096 exec/s: 699050 rss: 43Mb
+#11196505	DONE   cov: 1 ft: 1 corp: 1/1b lim: 4096 exec/s: 699781 rss: 43Mb
+###### Recommended dictionary. ######
+"\001\000\000\000\000\000\000\000" # Uses: 782605
+###### End of recommended dictionary. ######
+Done 11196505 runs in 16 second(s)

@@ -1,0 +1,29 @@
+Target: 64-bit little-endian x86_64-unknown-windows with esbmclibc
+Parsing analyze/ESBMC/harness/utils_paginate.py
+Converting
+Generating GOTO Program
+GOTO program creation time: 2.764s
+GOTO program processing time: 0.014s
+Starting Bounded Model Checking
+Symex completed in: 0.004s (134 assignments)
+Caching time: 0.000s (removed 0 assertions)
+Slicing time: 0.001s (removed 134 assignments)
+Generated 8 VCC(s), 0 remaining after simplification (0 assignments)
+BMC program time: 0.005s
+
+** Results:
+analyze/ESBMC/harness/utils_paginate.py
+  PASSED       [global.assertion.1]    line  0  uncaught exception
+  PASSED       [global.assertion.2]    line 19  assertion safe_page == 3
+  PASSED       [global.assertion.3]    line 20  assertion offset == 8
+  PASSED       [global.assertion.4]    line 24  assertion clamped.element_0 == 3
+  PASSED       [global.assertion.5]    line 25  assertion clamped.element_1 == 8
+  PASSED       [global.assertion.6]    line 29  assertion fallback.element_0 == 2
+  PASSED       [global.assertion.7]    line 30  assertion fallback.element_1 == 1
+analyze/ESBMC/harness/utils_paginate.py, function paginate
+  PASSED       [paginate.assertion.1]  line 10  uncaught exception: ZeroDivisionError
+
+** 0 of 8 properties failed, 8 passed
+
+VERIFICATION SUCCESSFUL
+ESBMC version 8.9.0 64-bit x86_64 windows

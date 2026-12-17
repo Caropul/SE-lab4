@@ -7,7 +7,7 @@
 
 def paginate(total: int, page: int, page_size: int) -> tuple[int, int]:
     safe_size = max(1, page_size)
-    pages = max(1, total // safe_size)
+    pages = max(1, (total + safe_size - 1) // safe_size)
     safe_page = min(max(1, page), pages)
     return safe_page, (safe_page - 1) * safe_size
 

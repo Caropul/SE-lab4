@@ -130,8 +130,10 @@ class Database:
         target_path.parent.mkdir(parents=True, exist_ok=True)
         source = self.connect()
         target = sqlite3.connect(str(target_path))
-        source.backup(target)
-        target.commit()
-        target.close()
-        source.close()
+        try:
+            source.backup(target)
+            target.commit()
+        finally:
+            target.close()
+            source.close()
         return target_path

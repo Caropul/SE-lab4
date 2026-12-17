@@ -91,6 +91,8 @@ class ProductService:
                 refresh_actor(connection, self._users, actor) if actor is not None else None
             )
             product = self._products.get(connection, product_id)
+            if product is None:
+                raise NotFoundError("商品不存在或已被删除")
             is_owner = viewer is not None and viewer.user_id == product.seller_id
             is_admin = viewer is not None and viewer.role is UserRole.ADMIN
             self._ensure_visible(product, is_owner=is_owner, is_admin=is_admin)

@@ -1,0 +1,20 @@
+INFO: Instrumenting campus_trade
+INFO: Instrumenting campus_trade.utils
+INFO: Instrumenting __future__
+INFO: Instrumenting uuid
+INFO: Instrumenting datetime
+INFO: Instrumenting _datetime
+WARNING: It looks like this module is imported by a custom loader. Atheris has experimental support for this. However, it may be incompatible with certain libraries. If you experience unusual errors or poor coverage collection, try atheris.instrument_all() instead, add enable_loader_override=False to instrument_imports(), or file an issue on GitHub.
+INFO: Using built-in libfuzzer
+WARNING: Failed to find function "__sanitizer_acquire_crash_state".
+WARNING: Failed to find function "__sanitizer_print_stack_trace".
+WARNING: Failed to find function "__sanitizer_set_death_callback".
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 2198857574
+test/fuzz/fuzz_paginate.py: Running 1 inputs 1 time(s) each.
+Running: test/fuzz/crashes/paginate/crash-ac3a2ffeea51a71c538e177fc729d35e90775fdb
+Executed test/fuzz/crashes/paginate/crash-ac3a2ffeea51a71c538e177fc729d35e90775fdb in 3 ms
+***
+*** NOTE: fuzzing was not performed, you have only
+***       executed the target code on a fixed set of inputs.
+***
