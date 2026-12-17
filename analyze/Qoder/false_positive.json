@@ -1,0 +1,9 @@
+{
+  "1": {
+    "CWE": "CWE-89",
+    "name": "SuspectedOrderBySqlInjection",
+    "File": "campus_trade/data/product_repository.py",
+    "Line": "297",
+    "At": "f\"WHEN '{campus}' THEN {abs(float(info['distance_km']) - origin)}\""
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "1": {
+    "CWE": "CWE-89",
+    "name": "HardcodedSqlExpression",
+    "File": "campus_trade/data/audit_repository.py",
+    "Line": "100",
+    "At": "f\"\"\" SELECT COUNT(*) AS total FROM audit_logs a LEFT JOIN users u ON u.user_id = a.operator_id {where} \"\"\""
+  },
+  "2": {
+    "CWE": "CWE-89",
+    "name": "HardcodedSqlExpression",
+    "File": "campus_trade/data/product_repository.py",
+    "Line": "159",
+    "At": "sql = f\"UPDATE products SET {', '.join(assignments)} WHERE product_id = ?\""
+  },
+  "3": {
+    "CWE": "CWE-89",
+    "name": "HardcodedSqlExpression",
+    "File": "campus_trade/data/product_repository.py",
+    "Line": "261",
+    "At": "f\"SELECT COUNT(*) AS total FROM products p WHERE {where}\", params"
+  },
+  "4": {
+    "CWE": "CWE-89",
+    "name": "HardcodedSqlExpression",
+    "File": "campus_trade/data/product_repository.py",
+    "Line": "394",
+    "At": "f\"\"\" SELECT * FROM product_revisions WHERE product_id IN ({placeholders}) \"\"\""
+  },
+  "5": {
+    "CWE": "CWE-89",
+    "name": "HardcodedSqlExpression",
+    "File": "campus_trade/data/report_repository.py",
+    "Line": "96",
+    "At": "f\"SELECT COUNT(*) AS total FROM reports r {where}\", params"
+  }
+}

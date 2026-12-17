@@ -1,0 +1,9 @@
+{
+  "1": {
+    "CWE": "CWE-193",
+    "name": "OffByOnePageCount",
+    "File": "campus_trade/utils.py",
+    "Line": "97",
+    "At": "pages = max(1, total // safe_size)"
+  }
+}

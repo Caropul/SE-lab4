@@ -1,0 +1,37 @@
+Target: 64-bit little-endian x86_64-unknown-windows with esbmclibc
+Parsing analyze/ESBMC/harness/utils_paginate.py
+Converting
+Generating GOTO Program
+GOTO program creation time: 2.763s
+GOTO program processing time: 0.016s
+Starting Bounded Model Checking
+Symex completed in: 0.000s (119 assignments)
+Caching time: 0.000s (removed 0 assertions)
+Slicing time: 0.000s (removed 117 assignments)
+Generated 1 VCC(s), 1 remaining after simplification (2 assignments)
+No solver specified; defaulting to z3
+Encoding remaining VCC(s) using bit-vector/floating-point arithmetic
+Encoding to solver time: 0.000s
+Solving with solver Z3 v4.13.3
+Runtime decision procedure: 0.000s
+Building error trace
+
+[Counterexample]
+
+
+State 1 file analyze/ESBMC/harness/utils_paginate.py line 19 column 0 thread 0
+----------------------------------------------------
+Violated property:
+  file analyze/ESBMC/harness/utils_paginate.py line 19 column 0
+  assertion safe_page == 3
+  safe_page == 3
+
+
+** Results:
+analyze/ESBMC/harness/utils_paginate.py
+  FAILED       [global.assertion.1]  line 19  assertion safe_page == 3
+
+** 1 of 1 properties failed
+
+VERIFICATION FAILED
+ESBMC version 8.9.0 64-bit x86_64 windows

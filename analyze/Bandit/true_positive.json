@@ -1,0 +1,16 @@
+{
+  "1": {
+    "CWE": "CWE-89",
+    "name": "SQLInjectionUserSearch",
+    "File": "campus_trade/data/user_repository.py",
+    "Line": "153",
+    "At": "f\"SELECT COUNT(*) AS total FROM users {where}\", params"
+  },
+  "2": {
+    "CWE": "CWE-338",
+    "name": "WeakPseudoRandomVerificationCode",
+    "File": "campus_trade/services/auth_service.py",
+    "Line": "102",
+    "At": "str(random.randint(0, 9)) for _ in range(VERIFICATION_CODE_LENGTH)"
+  }
+}

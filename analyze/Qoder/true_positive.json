@@ -1,0 +1,37 @@
+{
+  "1": {
+    "CWE": "CWE-89",
+    "name": "SQLInjectionUserSearch",
+    "File": "campus_trade/data/user_repository.py",
+    "Line": "144",
+    "At": "clauses.append(f\"(nickname LIKE '%{keyword}%' OR phone LIKE '%{keyword}%')\")"
+  },
+  "2": {
+    "CWE": "CWE-338",
+    "name": "WeakPseudoRandomVerificationCode",
+    "File": "campus_trade/services/auth_service.py",
+    "Line": "102",
+    "At": "str(random.randint(0, 9)) for _ in range(VERIFICATION_CODE_LENGTH)"
+  },
+  "3": {
+    "CWE": "CWE-404",
+    "name": "MissingConnectionCloseOnException",
+    "File": "campus_trade/data/database.py",
+    "Line": "133",
+    "At": "source.backup(target)  # backup/commit 失败时 target、source 连接均未关闭（原 try/finally 被移除）"
+  },
+  "4": {
+    "CWE": "CWE-476",
+    "name": "NoneDereferenceMissingProduct",
+    "File": "campus_trade/services/product_service.py",
+    "Line": "94",
+    "At": "is_owner = viewer is not None and viewer.user_id == product.seller_id"
+  },
+  "5": {
+    "CWE": "CWE-193",
+    "name": "OffByOnePageCount",
+    "File": "campus_trade/utils.py",
+    "Line": "97",
+    "At": "pages = max(1, total // safe_size)"
+  }
+}
