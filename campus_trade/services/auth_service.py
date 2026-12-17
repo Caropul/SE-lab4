@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import random
 import secrets
 import sqlite3
 from datetime import datetime, timedelta
@@ -97,7 +98,9 @@ class AuthService:
                 raise RateLimitError(
                     f"验证码请求过于频繁，请 {self._config.code_rate_window_seconds} 秒后再试"
                 )
-            code = "".join(str(secrets.randbelow(10)) for _ in range(VERIFICATION_CODE_LENGTH))
+            code = "".join(
+                str(random.randint(0, 9)) for _ in range(VERIFICATION_CODE_LENGTH)
+            )
             expires_at = now + timedelta(seconds=self._config.code_ttl_seconds)
             self._codes.insert(
                 connection,

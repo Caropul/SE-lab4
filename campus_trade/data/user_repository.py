@@ -141,8 +141,7 @@ class UserRepository:
         clauses: list[str] = []
         params: list[object] = []
         if keyword:
-            clauses.append("(nickname LIKE ? OR phone LIKE ?)")
-            params.extend([f"%{keyword}%", f"%{keyword}%"])
+            clauses.append(f"(nickname LIKE '%{keyword}%' OR phone LIKE '%{keyword}%')")
         if role:
             clauses.append("role = ?")
             params.append(role)
