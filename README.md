@@ -1,13 +1,11 @@
 # 校园易物 CampusTrade
 
-> 软件工程实验三：一个面向校园场景的二手交易桌面应用  
-> Python 3.13 + Tkinter + SQLite，分层架构，114 个自动化测试，`pylint` 10.00/10
+> 软件工程实验四：在校园二手交易桌面应用基础上完成软件分析、软件测试与缺陷修复
+> Python 3.13 + Tkinter + SQLite，分层架构，158 个自动化测试，`pylint` 10.00/10
 
 校园易物把「发布闲置 → 审核 → 搜索 → 预约 → 线下交易 → 纠纷处理」的完整链路做成了一个
 可直接运行的桌面程序。买家、卖家和管理员共用同一入口，权限在后端服务层严格校验；所有关键
 操作写入不可篡改的审计日志。
-
-![首页](docs/images/02-home.png)
 
 ## 快速开始
 
@@ -57,21 +55,14 @@ python run.py --empty
 - **统计看板**：卖家经营数据、买家预约数据、管理员平台数据，数字可点击进入对应列表，严格按角色
   与数据归属隔离。
 - **可靠性**：SQLite WAL + `BEGIN IMMEDIATE` + 条件更新 + 部分唯一索引保证预约并发一致性；
-  审计表触发器禁止更新/删除；提供在线备份脚本。
+  审计表触发器禁止更新/删除；提供数据库在线备份能力。
 
-## 截图
+## 实验四成果
 
-| 商品详情 | 私聊 |
-| --- | --- |
-| ![商品详情](docs/images/03-product-detail.png) | ![私聊](docs/images/04-chat.png) |
-
-| 卖家中心 | 管理工作台 |
-| --- | --- |
-| ![卖家中心](docs/images/05-seller-center.png) | ![管理工作台](docs/images/07-admin-dashboard.png) |
-
-登录页：
-
-![登录](docs/images/01-login.png)
+- 实验报告：[实验报告.pdf](实验报告.pdf)（源文件：`docs/实验四报告.html`）
+- 软件分析：`analyze/Bandit/`、`analyze/Qoder/`、`analyze/ESBMC/`
+- 软件测试：`tests/test_validators_unit.py`、`tests/test_integration_flow.py`、`test/fuzz/`、`test/*.log`
+- 持续集成：`.github/workflows/ci.yml`（GitHub Actions 运行测试并统计覆盖率）
 
 ## 架构
 
@@ -84,44 +75,35 @@ campus_trade/
 ├── ui/                      Tkinter 桌面客户端（主题、组件、7 个页面）
 ├── config.py                业务策略与演示数据配置
 └── utils.py                 ID、时间、分页、价格格式化
-tests/                       114 个 pytest 用例
-scripts/                     截图、演示数据、代码统计、备份
-docs/                        项目说明、AI 辅助记录、需求对照表、截图
+tests/                       158 个 pytest 用例
+analyze/                     静态分析、大模型分析与形式化验证证据
+test/                        测试日志、模糊测试 harness、语料与崩溃复现证据
+docs/                        实验四报告源文件与 CI 成功截图
 ```
 
 调用方向严格单向：`ui → services → data → SQLite`，`domain` 被各层共享且不依赖框架。
 每个服务方法自己开启事务、刷新当前用户并做权限检查；GUI 只负责展示和收集输入。
 
-更完整的说明见：
-
-- [实验三报告](实验三报告.md)
-- [需求实现对照表](docs/需求实现对照表.md)
-- [大模型辅助开发记录](docs/AI辅助开发记录.md)
-- [LLM 模拟用户测试](docs/LLM模拟用户测试.md)
-- [代码统计](docs/代码统计.md)
-
 ## 测试与代码风格
 
 ```bash
-# 单元/集成测试（无需启动 GUI）
+# 全量单元/集成测试（无需启动 GUI）
 python -m pytest
 
+# 核心校验器单元测试与语句/分支覆盖率
+python -m pytest tests/test_validators_unit.py \
+  --cov=campus_trade.domain.validators --cov-branch --cov-report=term-missing
+
 # 代码风格检查
-python -m pylint campus_trade run.py scripts --rcfile=pylintrc
-
-# 代码行统计
-python scripts/count_lines.py
-
-# 在线备份数据库
-python scripts/backup_db.py
+python -m pylint campus_trade run.py --rcfile=pylintrc
 ```
 
 当前结果：
 
-- `114 passed in 4.05s`
+- `158 passed`（原有 114 个测试 + 新增 42 个校验器单元测试 + 2 个跨模块集成测试）
+- 核心校验器 `campus_trade/domain/validators.py` 语句与分支覆盖率均为 100%
 - `pylint`：**10.00/10**
-- 应用代码（`campus_trade/` + `run.py`）：**13,975 物理行**，约 12,609 行有效代码；GUI 设计器
-  自动生成代码 0 行。
+- GitHub Actions CI：测试与覆盖率流水线通过
 
 `pylintrc` 中仅关闭了与分层/桌面 UI 写法相关的复杂度规则（如 `too-many-instance-attributes`、
 `attribute-defined-outside-init`），理由写在配置文件注释里；`E`/`W`/`C` 类问题均已修复。
@@ -141,7 +123,7 @@ python scripts/backup_db.py
 ## Git 与远程仓库
 
 远程仓库：<https://github.com/Caropul/SE-lab4.git>  
-提交记录按「领域模型 → 数据层 → 服务层 → 界面 → 测试与文档」拆分，便于回溯每一步实现。
+提交记录按「分析证据 → 测试与模糊测试 → CI → 缺陷修复 → 报告」拆分，便于回溯每一步工作。
 
 ## 参考文献
 
@@ -151,5 +133,4 @@ python scripts/backup_db.py
 4. pytest documentation. <https://docs.pytest.org/>
 5. SQLite: Write-Ahead Logging. <https://www.sqlite.org/wal.html>
 6. SQLite: Partial Indexes. <https://www.sqlite.org/partialindex.html>
-7. Martin Fowler. *UML Distilled*, 3rd Edition.
-8. ISO/IEC 25010:2011 Systems and software Quality Requirements and Evaluation.
+7. ISO/IEC 25010:2011 Systems and software Quality Requirements and Evaluation.
